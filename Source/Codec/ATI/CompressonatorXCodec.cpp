@@ -46,7 +46,7 @@
 
 #if defined(WIN32) || defined(_WIN64)
 #    define ALIGN_16 __declspec(align(16))
-#elif defined (__APPLE__) || defined(__GNUC__)
+#elif defined (__clang__)
 #    define ALIGN_16 __attribute__((aligned(16)))
 #else // !WIN32 && !_WIN64
 #    define ALIGN_16 
@@ -54,7 +54,8 @@
 
 #if __APPLE__ || __GNUC__
 /// [samuelfzormeister]: modern c++ has a hard time with this, use a stub macro...
-#define min(a, b) (((a) < (b)) ? (a) : (b))
+#define MIN(a, b) (((a) < (b)) ? (a) : (b))
+#define MAX(a, b) (((a) > (b)) ? (a) : (b))
 #endif
 
 #define MAX_BLOCK 64
@@ -170,7 +171,7 @@ static void MkRmpOnGrid(CODECFLOAT _RmpF[NUM_CHANNELS][NUM_ENDPOINTS], CODECFLOA
             else
             {
                 _RmpF[j][k] += floor(128.f / Fctrs1[j]) - floor(_RmpF[j][k] / Fctrs1[j]); 
-                _RmpF[j][k] = min(_RmpF[j][k], _Max);
+                _RmpF[j][k] = MIN(_RmpF[j][k], _Max);
             }
 
             _RmpF[j][k] = floor(_RmpF[j][k] / Fctrs0[j]) * Fctrs0[j];
@@ -202,8 +203,8 @@ inline void MkWkRmpPts(bool *_bEq, CODECFLOAT _OutRmpPts[NUM_CHANNELS][NUM_ENDPO
         {
             // Apply the lower bit replication to give full dynamic range
             _OutRmpPts[j][k] = _InpRmpPts[j][k] + floor(_InpRmpPts[j][k] / Fctrs[j]);
-            _OutRmpPts[j][k] = max(_OutRmpPts[j][k], 0.f);
-            _OutRmpPts[j][k] = min(_OutRmpPts[j][k], 255.f);
+            _OutRmpPts[j][k] = MAX(_OutRmpPts[j][k], 0.f);
+            _OutRmpPts[j][k] = MIN(_OutRmpPts[j][k], 255.f);
         }
     }
 }
@@ -766,15 +767,15 @@ CODECFLOAT Refine(CODECFLOAT _OutRmpPnts[NUM_CHANNELS][NUM_ENDPOINTS],
     // First Red
     CODECFLOAT bstC0 = InpRmp0[RC][0];
     CODECFLOAT bstC1 = InpRmp0[RC][1];
-    int nRefineStart = 0 - (min(nRefineSteps, 8));
-    int nRefineEnd = min(nRefineSteps, 8);
+    int nRefineStart = 0 - (MIN(nRefineSteps, 8));
+    int nRefineEnd = MIN(nRefineSteps, 8);
     for(int i = nRefineStart; i <= nRefineEnd; i++)
     {
         for(int j = nRefineStart; j <= nRefineEnd; j++)
         {
             // make a move; both sides of interval.        
-            InpRmp[RC][0] = min(max(InpRmp0[RC][0] + i * Fctrs[RC], 0.f), 255.f);
-            InpRmp[RC][1] = min(max(InpRmp0[RC][1] + j * Fctrs[RC], 0.f), 255.f);
+            InpRmp[RC][0] = MIN(MAX(InpRmp0[RC][0] + i * Fctrs[RC], 0.f), 255.f);
+            InpRmp[RC][1] = MIN(MAX(InpRmp0[RC][1] + j * Fctrs[RC], 0.f), 255.f);
 
             // make ramp endpoints the way they'll going to be decompressed
             // plus check whether the ramp is flat
@@ -793,7 +794,7 @@ CODECFLOAT Refine(CODECFLOAT _OutRmpPnts[NUM_CHANNELS][NUM_ENDPOINTS],
                 {
                     CODECFLOAT Dist = (Rmp[RC][r] - Blk[k][RC]);
                     CODECFLOAT Err = RmpErr[r][k] + Dist * Dist * fWeightRed;
-                    MinErr = min(MinErr, Err);
+                    MinErr = MIN(MinErr, Err);
                 }
                 mse += MinErr * _Rpt[k];
             }
@@ -837,8 +838,8 @@ CODECFLOAT Refine(CODECFLOAT _OutRmpPnts[NUM_CHANNELS][NUM_ENDPOINTS],
     {
         for(int j = nRefineStart; j <= nRefineEnd; j++)
         {
-            InpRmp[GC][0] = min(max(InpRmp0[GC][0] + i * Fctrs[GC], 0.f), 255.f);
-            InpRmp[GC][1] = min(max(InpRmp0[GC][1] + j * Fctrs[GC], 0.f), 255.f);
+            InpRmp[GC][0] = MIN(MAX(InpRmp0[GC][0] + i * Fctrs[GC], 0.f), 255.f);
+            InpRmp[GC][1] = MIN(MAX(InpRmp0[GC][1] + j * Fctrs[GC], 0.f), 255.f);
 
             MkWkRmpPts(&Eq, WkRmpPts, InpRmp, nRedBits, nGreenBits, nBlueBits);
             BldClrRmp(Rmp[GC], WkRmpPts[GC], dwNumPoints);
@@ -852,7 +853,7 @@ CODECFLOAT Refine(CODECFLOAT _OutRmpPnts[NUM_CHANNELS][NUM_ENDPOINTS],
                 {
                     CODECFLOAT Dist = (Rmp[GC][r] - Blk[k][GC]);
                     CODECFLOAT Err = RmpErr[r][k] +  Dist * Dist * fWeightGreen;
-                    MinErr = min(MinErr, Err);
+                    MinErr = MIN(MinErr, Err);
                 }
                 mse += MinErr * _Rpt[k];
             }
@@ -891,8 +892,8 @@ CODECFLOAT Refine(CODECFLOAT _OutRmpPnts[NUM_CHANNELS][NUM_ENDPOINTS],
     {
         for(int j = nRefineStart; j <= nRefineEnd; j++)
         {
-            InpRmp[BC][0] = min(max(InpRmp0[BC][0] + i * Fctrs[BC], 0.f), 255.f);
-            InpRmp[BC][1] = min(max(InpRmp0[BC][1] + j * Fctrs[BC], 0.f), 255.f);
+            InpRmp[BC][0] = MIN(MAX(InpRmp0[BC][0] + i * Fctrs[BC], 0.f), 255.f);
+            InpRmp[BC][1] = MIN(MAX(InpRmp0[BC][1] + j * Fctrs[BC], 0.f), 255.f);
 
             MkWkRmpPts(&Eq, WkRmpPts, InpRmp, nRedBits, nGreenBits, nBlueBits);
             BldClrRmp(Rmp[BC], WkRmpPts[BC], dwNumPoints);
@@ -906,7 +907,7 @@ CODECFLOAT Refine(CODECFLOAT _OutRmpPnts[NUM_CHANNELS][NUM_ENDPOINTS],
                 {
                     CODECFLOAT Dist = (Rmp[BC][r] - Blk[k][BC]);
                     CODECFLOAT Err = RmpErr[r][k] +  Dist * Dist * fWeightBlue;
-                    MinErr = min(MinErr, Err);
+                    MinErr = MIN(MinErr, Err);
                 }
                 mse += MinErr * _Rpt[k];
             }
@@ -976,14 +977,14 @@ CODECFLOAT Refine3D(CODECFLOAT _OutRmpPnts[NUM_CHANNELS][NUM_ENDPOINTS],
         return bestE;
 
     // Jitter endpoints in each direction
-    int nRefineStart = 0 - (min(nRefineSteps, 8));
-    int nRefineEnd = min(nRefineSteps, 8);
+    int nRefineStart = 0 - (MIN(nRefineSteps, 8));
+    int nRefineEnd = MIN(nRefineSteps, 8);
     for(int nJitterG0 = nRefineStart; nJitterG0 <= nRefineEnd; nJitterG0++)
     {
-        InpRmp[GC][0] = min(max(InpRmp0[GC][0] + nJitterG0 * Fctrs[GC], 0.f), 255.f);
+        InpRmp[GC][0] = MIN(MAX(InpRmp0[GC][0] + nJitterG0 * Fctrs[GC], 0.f), 255.f);
         for(int nJitterG1 = nRefineStart; nJitterG1 <= nRefineEnd; nJitterG1++)
         {
-            InpRmp[GC][1] = min(max(InpRmp0[GC][1] + nJitterG1 * Fctrs[GC], 0.f), 255.f);
+            InpRmp[GC][1] = MIN(MAX(InpRmp0[GC][1] + nJitterG1 * Fctrs[GC], 0.f), 255.f);
             MkWkRmpPts(&Eq, WkRmpPts, InpRmp, nRedBits, nGreenBits, nBlueBits);
             BldClrRmp(Rmp[GC], WkRmpPts[GC], dwNumPoints);
 
@@ -999,10 +1000,10 @@ CODECFLOAT Refine3D(CODECFLOAT _OutRmpPnts[NUM_CHANNELS][NUM_ENDPOINTS],
             
             for(int nJitterB0 = nRefineStart; nJitterB0 <= nRefineEnd; nJitterB0++)
             {
-                InpRmp[BC][0] = min(max(InpRmp0[BC][0] + nJitterB0 * Fctrs[BC], 0.f), 255.f);
+                InpRmp[BC][0] = MIN(MAX(InpRmp0[BC][0] + nJitterB0 * Fctrs[BC], 0.f), 255.f);
                 for(int nJitterB1 = nRefineStart; nJitterB1 <= nRefineEnd; nJitterB1++)
                 {
-                    InpRmp[BC][1] = min(max(InpRmp0[BC][1] + nJitterB1 * Fctrs[BC], 0.f), 255.f);
+                    InpRmp[BC][1] = MIN(MAX(InpRmp0[BC][1] + nJitterB1 * Fctrs[BC], 0.f), 255.f);
                     MkWkRmpPts(&Eq, WkRmpPts, InpRmp, nRedBits, nGreenBits, nBlueBits);
                     BldClrRmp(Rmp[BC], WkRmpPts[BC], dwNumPoints);
 
@@ -1018,10 +1019,10 @@ CODECFLOAT Refine3D(CODECFLOAT _OutRmpPnts[NUM_CHANNELS][NUM_ENDPOINTS],
 
                     for(int nJitterR0 = nRefineStart; nJitterR0 <= nRefineEnd; nJitterR0++)
                     {
-                        InpRmp[RC][0] = min(max(InpRmp0[RC][0] + nJitterR0 * Fctrs[RC], 0.f), 255.f);
+                        InpRmp[RC][0] = MIN(MAX(InpRmp0[RC][0] + nJitterR0 * Fctrs[RC], 0.f), 255.f);
                         for(int nJitterR1 = nRefineStart; nJitterR1 <= nRefineEnd; nJitterR1++)
                         {
-                            InpRmp[RC][1] = min(max(InpRmp0[RC][1] + nJitterR1 * Fctrs[RC], 0.f), 255.f);
+                            InpRmp[RC][1] = MIN(MAX(InpRmp0[RC][1] + nJitterR1 * Fctrs[RC], 0.f), 255.f);
                             MkWkRmpPts(&Eq, WkRmpPts, InpRmp, nRedBits, nGreenBits, nBlueBits);
                             BldClrRmp(Rmp[RC], WkRmpPts[RC], dwNumPoints);
 
@@ -1035,7 +1036,7 @@ CODECFLOAT Refine3D(CODECFLOAT _OutRmpPnts[NUM_CHANNELS][NUM_ENDPOINTS],
                                 {
                                     CODECFLOAT Dist = (Rmp[RC][r] - Blk[k][RC]);
                                     CODECFLOAT Err = RmpErr[r][k] + Dist * Dist * fWeightRed;
-                                    MinErr = min(MinErr, Err);
+                                    MinErr = MIN(MinErr, Err);
                                 }
                                 mse += MinErr * _Rpt[k];
                             }
@@ -1119,16 +1120,16 @@ CODECFLOAT RefineSSE2(CODECFLOAT _OutRmpPnts[NUM_CHANNELS][NUM_ENDPOINTS],
     // First Red
     CODECFLOAT bstC0 = InpRmp0[RC][0];
     CODECFLOAT bstC1 = InpRmp0[RC][1];
-    int nRefineStart = 0 - (min(nRefineSteps, 8));
-    int nRefineEnd = min(nRefineSteps, 8);
+    int nRefineStart = 0 - (MIN(nRefineSteps, 8));
+    int nRefineEnd = MIN(nRefineSteps, 8);
     int nRampLoops = (dwNumPoints + 3) / 4;
 
     for(int i = nRefineStart; i <= nRefineEnd; i++)
     {
         for(int j = nRefineStart; j <= nRefineEnd; j++)
         {
-            InpRmp[RC][0] = min(max(InpRmp0[RC][0] + i * Fctrs[RC], 0.f), 255.f);
-            InpRmp[RC][1] = min(max(InpRmp0[RC][1] + j * Fctrs[RC], 0.f), 255.f);
+            InpRmp[RC][0] = MIN(MAX(InpRmp0[RC][0] + i * Fctrs[RC], 0.f), 255.f);
+            InpRmp[RC][1] = MIN(MAX(InpRmp0[RC][1] + j * Fctrs[RC], 0.f), 255.f);
 
             MkWkRmpPts(&Eq, WkRmpPts, InpRmp, nRedBits, nGreenBits, nBlueBits);
             BldClrRmp(Rmp[RC], WkRmpPts[RC], dwNumPoints);
@@ -1249,8 +1250,8 @@ CODECFLOAT RefineSSE2(CODECFLOAT _OutRmpPnts[NUM_CHANNELS][NUM_ENDPOINTS],
     {
         for(int j = nRefineStart; j <= nRefineEnd; j++)
         {
-            InpRmp[GC][0] = min(max(InpRmp0[GC][0] + i * Fctrs[GC], 0.f), 255.f);
-            InpRmp[GC][1] = min(max(InpRmp0[GC][1] + j * Fctrs[GC], 0.f), 255.f);
+            InpRmp[GC][0] = MIN(MAX(InpRmp0[GC][0] + i * Fctrs[GC], 0.f), 255.f);
+            InpRmp[GC][1] = MIN(MAX(InpRmp0[GC][1] + j * Fctrs[GC], 0.f), 255.f);
 
             MkWkRmpPts(&Eq, WkRmpPts, InpRmp, nRedBits, nGreenBits, nBlueBits);
             BldClrRmp(Rmp[GC],WkRmpPts[GC], dwNumPoints);
@@ -1371,8 +1372,8 @@ CODECFLOAT RefineSSE2(CODECFLOAT _OutRmpPnts[NUM_CHANNELS][NUM_ENDPOINTS],
     {
         for(int j = nRefineStart; j <= nRefineEnd; j++)
         {
-            InpRmp[BC][0] = min(max(InpRmp0[BC][0] + i * Fctrs[BC], 0.f), 255.f);
-            InpRmp[BC][1] = min(max(InpRmp0[BC][1] + j * Fctrs[BC], 0.f), 255.f);
+            InpRmp[BC][0] = MIN(MAX(InpRmp0[BC][0] + i * Fctrs[BC], 0.f), 255.f);
+            InpRmp[BC][1] = MIN(MAX(InpRmp0[BC][1] + j * Fctrs[BC], 0.f), 255.f);
 
             MkWkRmpPts(&Eq, WkRmpPts, InpRmp, nRedBits, nGreenBits, nBlueBits);
             BldClrRmp(Rmp[BC],WkRmpPts[BC], dwNumPoints);
@@ -1532,16 +1533,16 @@ static CODECFLOAT Refine3DSSE2(CODECFLOAT _OutRmpPnts[NUM_CHANNELS][NUM_ENDPOINT
         return bestE;
 
     // Jitter endpoints in each direction
-    int nRefineStart = 0 - (min(nRefineSteps, 8));
-    int nRefineEnd = min(nRefineSteps, 8);
+    int nRefineStart = 0 - (MIN(nRefineSteps, 8));
+    int nRefineEnd = MIN(nRefineSteps, 8);
     int nRampLoops = (dwNumPoints + 3) / 4;
 
     for(int nJitterG0 = nRefineStart; nJitterG0 <= nRefineEnd; nJitterG0++)
     {
-        InpRmp[GC][0] = min(max(InpRmp0[GC][0] + nJitterG0 * Fctrs[GC], 0.f), 255.f);
+        InpRmp[GC][0] = MIN(MAX(InpRmp0[GC][0] + nJitterG0 * Fctrs[GC], 0.f), 255.f);
         for(int nJitterG1 = nRefineStart; nJitterG1 <= nRefineEnd; nJitterG1++)
         {
-            InpRmp[GC][1] = min(max(InpRmp0[GC][1] + nJitterG1 * Fctrs[GC], 0.f), 255.f);
+            InpRmp[GC][1] = MIN(MAX(InpRmp0[GC][1] + nJitterG1 * Fctrs[GC], 0.f), 255.f);
             MkWkRmpPts(&Eq, WkRmpPts, InpRmp, nRedBits, nGreenBits, nBlueBits);
             BldClrRmp(Rmp[GC], WkRmpPts[GC], dwNumPoints);
 
@@ -1556,10 +1557,10 @@ static CODECFLOAT Refine3DSSE2(CODECFLOAT _OutRmpPnts[NUM_CHANNELS][NUM_ENDPOINT
 
             for(int nJitterB0 = nRefineStart; nJitterB0 <= nRefineEnd; nJitterB0++)
             {
-                InpRmp[BC][0] = min(max(InpRmp0[BC][0] + nJitterB0 * Fctrs[BC], 0.f), 255.f);
+                InpRmp[BC][0] = MIN(MAX(InpRmp0[BC][0] + nJitterB0 * Fctrs[BC], 0.f), 255.f);
                 for(int nJitterB1 = nRefineStart; nJitterB1 <= nRefineEnd; nJitterB1++)
                 {
-                    InpRmp[BC][1] = min(max(InpRmp0[BC][1] + nJitterB1 * Fctrs[BC], 0.f), 255.f);
+                    InpRmp[BC][1] = MIN(MAX(InpRmp0[BC][1] + nJitterB1 * Fctrs[BC], 0.f), 255.f);
                     MkWkRmpPts(&Eq, WkRmpPts, InpRmp, nRedBits, nGreenBits, nBlueBits);
                     BldClrRmp(Rmp[BC], WkRmpPts[BC], dwNumPoints);
 
@@ -1574,10 +1575,10 @@ static CODECFLOAT Refine3DSSE2(CODECFLOAT _OutRmpPnts[NUM_CHANNELS][NUM_ENDPOINT
 
                     for(int nJitterR0 = nRefineStart; nJitterR0 <= nRefineEnd; nJitterR0++)
                     {
-                        InpRmp[RC][0] = min(max(InpRmp0[RC][0] + nJitterR0 * Fctrs[RC], 0.f), 255.f);
+                        InpRmp[RC][0] = MIN(MAX(InpRmp0[RC][0] + nJitterR0 * Fctrs[RC], 0.f), 255.f);
                         for(int nJitterR1 = nRefineStart; nJitterR1 <= nRefineEnd; nJitterR1++)
                         {
-                            InpRmp[RC][1] = min(max(InpRmp0[RC][1] + nJitterR1 * Fctrs[RC], 0.f), 255.f);
+                            InpRmp[RC][1] = MIN(MAX(InpRmp0[RC][1] + nJitterR1 * Fctrs[RC], 0.f), 255.f);
                             MkWkRmpPts(&Eq, WkRmpPts, InpRmp, nRedBits, nGreenBits, nBlueBits);
                             BldClrRmp(Rmp[RC], WkRmpPts[RC], dwNumPoints);
 
@@ -1784,8 +1785,8 @@ void CompressRGBBlockXSSE2(CODECFLOAT _RsltRmpPnts[NUM_CHANNELS][NUM_ENDPOINTS],
                 + (BlkSh[i][1] - LineDir[1] * Prj[i]) * (BlkSh[i][1] - LineDir[1] * Prj[i])
                 + (BlkSh[i][2] - LineDir[2] * Prj[i]) * (BlkSh[i][2] - LineDir[2] * Prj[i]);
 
-            PrjBnd[0] = min(PrjBnd[0], Prj[i]);
-            PrjBnd[1] = max(PrjBnd[1], Prj[i]);
+            PrjBnd[0] = MIN(PrjBnd[0], Prj[i]);
+            PrjBnd[1] = MAX(PrjBnd[1], Prj[i]);
         }
 
         //  find (sub) optimal ramp on the line
@@ -1863,7 +1864,7 @@ void CompressRGBBlockXSSE2(CODECFLOAT _RsltRmpPnts[NUM_CHANNELS][NUM_ENDPOINTS],
                                 _mm_load_ps(&Prj0[SIMDFac * i]),
                                 _mm_set_ps1(Pos[0])),
                                 _mm_set_ps1(rstep))));
-                    // min(max(v, 0.f), (dwNumPoints - 1))
+                    // MIN(MAX(v, 0.f), (dwNumPoints - 1))
                     v = _mm_min_ps(_mm_max_ps(v, _mm_setzero_ps()), _mm_set_ps1((CODECFLOAT)(dwNumPoints - 1)));
 
                     v = _mm_mul_ps(_mm_set_ps1(overBlkTp),_mm_sub_ps(v,_mm_set_ps1(indxAvrg)));
@@ -2051,8 +2052,8 @@ static void CompressRGBBlockX(CODECFLOAT _RsltRmpPnts[NUM_CHANNELS][NUM_ENDPOINT
                 + (BlkSh[i][1] - LineDir[1] * Prj[i]) * (BlkSh[i][1] - LineDir[1] * Prj[i])
                 + (BlkSh[i][2] - LineDir[2] * Prj[i]) * (BlkSh[i][2] - LineDir[2] * Prj[i]);
 
-            PrjBnd[0] = min(PrjBnd[0], Prj[i]);
-            PrjBnd[1] = max(PrjBnd[1], Prj[i]);
+            PrjBnd[0] = MIN(PrjBnd[0], Prj[i]);
+            PrjBnd[1] = MAX(PrjBnd[1], Prj[i]);
         }
 
         //  2. Run 1 dimensional search (see scalar case) to find an (sub) optimal pair of end points.
@@ -2666,8 +2667,8 @@ static CODECFLOAT Refine1(ALIGN_16 CODECFLOAT _Blk[MAX_BLOCK], ALIGN_16 CODECFLO
             CODECFLOAT cr_min =  min_ex + _m_step * sMvF[mode / SCH_STPS]; 
             CODECFLOAT cr_max =  max_ex + _m_step * sMvF[mode % SCH_STPS]; 
 
-            cr_min = max(cr_min, _min_bnd);
-            cr_max = min(cr_max, _max_bnd);
+            cr_min = MAX(cr_min, _min_bnd);
+            cr_max = MIN(cr_max, _max_bnd);
 
             CODECFLOAT error;
 #ifdef USE_SSE

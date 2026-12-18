@@ -50,10 +50,14 @@ target_link_libraries(Compressonator PRIVATE Half)
 
 target_include_directories(Compressonator PUBLIC ${CMAKE_CURRENT_LIST_DIR}/Header)
 
-if (CMAKE_SYSTEM_NAME STREQUAL Darwin OR CMAKE_SYSTEM_NAME STREQUAL Linux)
+if (CMAKE_CXX_COMPILER_ID STREQUAL Clang OR CMAKE_CXX_COMPILER_ID STREQUAL AppleClang)
     target_compile_options(Compressonator PRIVATE
         -Wno-c++11-narrowing
         -Wno-nonportable-include-path
+    )
+elseif (CMAKE_CXX_COMPILER_ID STREQUAL GNU)
+    target_compile_options(Compressonator PRIVATE
+        -Wno-narrowing
     )
 else()
     if (CMAKE_SYSTEM_NAME STREQUAL Windows)

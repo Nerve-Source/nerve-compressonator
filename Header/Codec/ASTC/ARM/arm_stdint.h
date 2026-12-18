@@ -13,7 +13,9 @@
  */
 /*----------------------------------------------------------------------------*/
 
-#if !defined(_stdint_h_) && !defined(_LIBCPP_STDINT_H) && !defined(_STDINT_H_) && !defined(__CLANG_STDINT_H)
+#if !defined(_stdint_h_) && !defined(_LIBCPP_STDINT_H) && \
+    !defined(_STDINT_H_) && !defined(__CLANG_STDINT_H) && \
+    !defined(_GCC_WRAP_STDINT_H)
 
 typedef unsigned char uint8_t;
 typedef signed char int8_t;

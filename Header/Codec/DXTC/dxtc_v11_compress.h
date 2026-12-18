@@ -28,6 +28,10 @@
 //    Public Functions
 //
 
+#if __GNUC__
+#define __cdecl
+#define __fastcall
+#endif
 
 #ifdef __cplusplus
 extern "C" {

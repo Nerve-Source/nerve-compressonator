@@ -73,7 +73,7 @@ MSVC++ 5.0  _MSC_VER == 1100
 */
 
 // from MSVS 2013 and up  Math.h includes these functions
-#if (defined (_MSC_VER) && (_MSC_VER <= 1700)) || !defined (__clang__)
+#if (defined (_MSC_VER) && (_MSC_VER <= 1700)) || !defined (__GNUC__)
 float fmax(float p, float q)
 {
 	if (p != p)
