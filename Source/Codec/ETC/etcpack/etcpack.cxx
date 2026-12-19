@@ -220,7 +220,7 @@ int speed = SPEED_FAST;
 int metric = METRIC_PERCEPTUAL;
 int codec = CODEC_ETC2;
 int format = ETC2PACKAGE_RGB_NO_MIPMAPS;
-int verbose = true;
+static int verbose = true;
 extern int formatSigned;
 int ktxFile=0;
 bool first_time_message = true;
