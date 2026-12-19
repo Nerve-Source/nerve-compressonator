@@ -146,7 +146,7 @@ CodecError CCodec_DXTC::CompressRGBBlock(CMP_BYTE rgbBlock[BLOCK_SIZE_4X4X4], CM
 
 CodecError CCodec_DXTC::CompressRGBBlock_Fast(CMP_BYTE rgbBlock[BLOCK_SIZE_4X4X4], CMP_DWORD compressedBlock[2])
 {
-#if __APPLE__ || _GNUC__
+#if __APPLE__ || __GNUC__
     CompressRGBBlock(rgbBlock, compressedBlock);
 #else
     DXTCV11CompressBlockSSE((DWORD*) rgbBlock, compressedBlock);
